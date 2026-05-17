@@ -1,0 +1,866 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Vamo de quê? — Aracaju</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<style>
+:root {
+  --blue:#0B2D6A; --orange:#FF6C18; --yellow:#F5B81C;
+  --bg:#F0F2F5; --white:#FFFFFF; --card:#FFFFFF;
+  --text:#0B2D6A; --sub:#7A8599; --border:rgba(11,45,106,0.09);
+  --input:#F0F2F5; --radius:18px; --rs:12px;
+}
+.dark {
+  --bg:#0D1117; --white:#161B22; --card:#1C2333;
+  --text:#E6EDF3; --sub:#7D8590; --border:rgba(255,255,255,0.09);
+  --input:#21262D;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+html,body{height:100%;background:#111;display:flex;align-items:center;justify-content:center;
+  font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;overscroll-behavior:none;}
+@media(max-width:440px){
+  html,body{background:var(--bg);align-items:flex-start;}
+  .phone{width:100vw!important;height:100dvh!important;border-radius:0!important;border:none!important;box-shadow:none!important;}
+}
+/* FRAME */
+.phone{width:393px;height:852px;background:var(--bg);border-radius:44px;overflow:hidden;
+  border:6px solid #1a1a1a;box-shadow:0 40px 100px rgba(0,0,0,.8);
+  display:flex;flex-direction:column;transition:background .3s;}
+/* SBAR */
+.sbar{background:var(--white);display:flex;align-items:center;justify-content:space-between;
+  padding:14px 24px 8px;flex-shrink:0;transition:background .3s;}
+.sbar-time{font-size:15px;font-weight:700;color:var(--text);}
+.sbar-r{display:flex;gap:6px;align-items:center;}
+/* PAGES */
+.pages{flex:1;overflow:hidden;position:relative;}
+.page{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;scrollbar-width:none;
+  background:var(--bg);transform:translateX(100%);opacity:0;pointer-events:none;
+  transition:transform .3s cubic-bezier(.4,0,.2,1),opacity .3s;}
+.page::-webkit-scrollbar{display:none;}
+.page.active{transform:translateX(0);opacity:1;pointer-events:all;}
+.page.gone{transform:translateX(-30%);opacity:0;pointer-events:none;}
+/* HEADER */
+.ahdr{background:var(--white);padding:14px 18px 12px;display:flex;align-items:center;
+  justify-content:space-between;border-bottom:1px solid var(--border);flex-shrink:0;transition:background .3s;}
+.logo-vamo{font-size:22px;font-weight:900;color:var(--blue);}
+.logo-que{font-size:22px;font-weight:900;color:var(--orange);}
+.logo-sub{font-size:9px;font-weight:400;color:var(--sub);letter-spacing:1.5px;margin-top:1px;}
+.ibtn{width:38px;height:38px;border-radius:50%;background:var(--input);border:none;
+  display:flex;align-items:center;justify-content:center;cursor:pointer;position:relative;flex-shrink:0;}
+.ibtn.notif::after{content:'3';position:absolute;top:4px;right:4px;width:15px;height:15px;
+  background:var(--orange);border-radius:50%;font-size:9px;font-weight:700;color:#fff;
+  display:flex;align-items:center;justify-content:center;border:2px solid var(--white);}
+/* HERO */
+.hero{background:var(--blue);padding:20px 18px 18px;}
+.hero-greet{font-size:13px;color:rgba(255,255,255,.6);margin-bottom:3px;}
+.hero-name{font-size:26px;font-weight:900;line-height:1.1;}
+.hero-sub{font-size:12px;color:rgba(255,255,255,.5);margin-top:4px;}
+.ctx-row{display:flex;gap:6px;margin-top:12px;flex-wrap:wrap;}
+.cpill{background:rgba(255,255,255,.12);color:rgba(255,255,255,.85);font-size:11px;
+  padding:5px 10px;border-radius:20px;display:flex;align-items:center;gap:5px;
+  border:1px solid rgba(255,255,255,.18);}
+/* SEARCH */
+.scard{background:var(--card);border-radius:var(--radius);margin:12px 14px 0;
+  border:1px solid var(--border);overflow:hidden;transition:background .3s;}
+.srow{display:flex;align-items:center;gap:10px;padding:13px 16px;}
+.srow+.srow{border-top:1px solid var(--border);}
+.dot{width:11px;height:11px;border-radius:50%;flex-shrink:0;}
+.doto{background:var(--orange);}
+.dotd{background:var(--blue);}
+.sinput{flex:1;border:none;outline:none;font-size:14px;color:var(--text);background:transparent;}
+.sinput::placeholder{color:var(--sub);}
+.goBtn{margin:10px 14px 0;background:var(--orange);border:none;border-radius:var(--rs);
+  padding:15px;color:#fff;font-size:15px;font-weight:700;width:calc(100% - 28px);cursor:pointer;
+  display:flex;align-items:center;justify-content:center;gap:8px;}
+/* SAVED */
+.sec{font-size:11px;font-weight:600;color:var(--sub);letter-spacing:1.2px;
+  text-transform:uppercase;padding:14px 18px 6px;}
+.saved-wrap{padding:0 14px;}
+.saved-scroll{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none;}
+.saved-scroll::-webkit-scrollbar{display:none;}
+.schip{background:var(--card);border:1.5px solid var(--border);border-radius:var(--rs);
+  padding:9px 12px;display:flex;align-items:center;gap:8px;white-space:nowrap;
+  cursor:pointer;flex-shrink:0;transition:border-color .2s;}
+.schip:active{border-color:var(--orange);}
+.schip-ico{width:28px;height:28px;border-radius:8px;background:rgba(255,108,24,.12);
+  display:flex;align-items:center;justify-content:center;}
+.schip-name{font-size:12px;font-weight:600;color:var(--text);}
+.schip-sub{font-size:10px;color:var(--sub);}
+/* MODAL ITEMS */
+.mlist{padding:0 14px;display:flex;flex-direction:column;gap:8px;}
+.mitem{background:var(--card);border-radius:var(--rs);padding:13px 14px;
+  display:flex;align-items:center;gap:12px;cursor:pointer;
+  border:2px solid transparent;transition:border-color .15s,background .3s;}
+.mitem.best{border-color:var(--orange);}
+.mico{width:46px;height:46px;border-radius:13px;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.mico-b{background:rgba(255,108,24,.12);}
+.mico-c{background:rgba(11,45,106,.1);}
+.mico-k{background:rgba(245,184,28,.18);}
+.mico-w{background:rgba(124,58,237,.1);}
+.minfo{flex:1;}
+.mname{font-size:14px;font-weight:700;color:var(--text);}
+.mmeta{font-size:12px;color:var(--sub);margin-top:1px;}
+.mright{text-align:right;}
+.mtime{font-size:17px;font-weight:800;color:var(--text);}
+.mprice{font-size:11px;color:var(--sub);}
+.bbadge{background:var(--orange);color:#fff;font-size:9px;font-weight:700;
+  padding:2px 7px;border-radius:20px;display:inline-block;margin-bottom:2px;}
+/* CARD */
+.card{background:var(--card);border-radius:var(--radius);margin:0 14px 10px;
+  border:1px solid var(--border);overflow:hidden;transition:background .3s;}
+/* INCIDENTS */
+.iitem{display:flex;align-items:flex-start;gap:10px;padding:12px 16px;border-bottom:1px solid var(--border);}
+.iitem:last-child{border-bottom:none;}
+.iico{width:38px;height:38px;border-radius:11px;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.iico-f{background:rgba(255,108,24,.12);}
+.iico-r{background:rgba(245,184,28,.18);}
+.ititle{font-size:13px;font-weight:600;color:var(--text);}
+.isub{font-size:11px;color:var(--sub);margin-top:2px;}
+.dpill{display:inline-flex;align-items:center;gap:3px;font-size:10px;font-weight:600;
+  padding:3px 8px;border-radius:20px;margin-top:4px;}
+.dpill-o{background:rgba(255,108,24,.12);color:var(--orange);}
+.dpill-y{background:rgba(245,184,28,.15);color:#9A6500;}
+/* MAP */
+.mapwrap{position:absolute;inset:0;display:flex;flex-direction:column;}
+#map{flex:1;min-height:0;}
+.mctrl-tl{position:absolute;top:16px;left:16px;z-index:1000;}
+.mctrl-tr{position:absolute;top:16px;right:16px;z-index:1000;display:flex;flex-direction:column;gap:8px;}
+.mfab{width:40px;height:40px;background:var(--white);border-radius:12px;border:none;
+  display:flex;align-items:center;justify-content:center;cursor:pointer;
+  box-shadow:0 2px 12px rgba(0,0,0,.18);}
+.mback{background:var(--white);border:none;border-radius:14px;padding:9px 14px;
+  font-size:13px;font-weight:600;color:var(--text);display:flex;align-items:center;gap:6px;
+  cursor:pointer;box-shadow:0 2px 12px rgba(0,0,0,.18);}
+.mlayer{background:var(--white);border:none;border-radius:10px;padding:8px 12px;
+  font-size:11px;font-weight:600;color:var(--orange);display:flex;align-items:center;gap:5px;
+  cursor:pointer;box-shadow:0 2px 12px rgba(0,0,0,.18);white-space:nowrap;}
+.msheet{background:var(--white);border-radius:22px 22px 0 0;padding:10px 18px 16px;
+  box-shadow:0 -4px 20px rgba(0,0,0,.12);z-index:999;max-height:220px;overflow-y:auto;
+  transition:background .3s;}
+.mhandle{width:40px;height:4px;background:var(--border);border-radius:20px;margin:0 auto 12px;}
+.stitle{font-size:14px;font-weight:700;color:var(--text);margin-bottom:10px;}
+.brow{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--border);}
+.brow:last-child{border-bottom:none;}
+.btag{background:var(--orange);color:#fff;font-size:12px;font-weight:800;
+  padding:5px 9px;border-radius:8px;min-width:44px;text-align:center;flex-shrink:0;}
+.bdesc{flex:1;font-size:12px;font-weight:500;color:var(--text);}
+.bdesc small{color:var(--sub);font-size:11px;display:block;font-weight:400;}
+.beta{font-size:15px;font-weight:800;color:var(--text);flex-shrink:0;}
+.beta small{font-size:10px;font-weight:400;color:var(--sub);display:block;text-align:right;}
+/* RESULTADO */
+.cgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 14px 10px;}
+.ccard{background:var(--card);border-radius:var(--rs);padding:13px;
+  border:2px solid transparent;cursor:pointer;transition:background .3s;}
+.ccard.best{border-color:var(--orange);}
+.clbl{font-size:10px;font-weight:700;display:flex;align-items:center;gap:4px;margin-bottom:5px;}
+.clbl-b{color:var(--orange);}
+.clbl-c{color:var(--blue);}
+.clbl-k{color:#9A6500;}
+.clbl-w{color:#7C3AED;}
+.ctime{font-size:24px;font-weight:900;color:var(--text);}
+.cprice{font-size:12px;color:var(--sub);}
+.ceco{font-size:10px;margin-top:4px;display:flex;align-items:center;gap:3px;}
+.eco-g{color:#16A34A;}
+.eco-b{color:var(--sub);}
+.bdh{background:var(--blue);padding:14px 16px;}
+.bdh-n{font-size:38px;font-weight:900;color:var(--orange);line-height:1;}
+.bdh-r{font-size:12px;font-weight:600;color:#fff;margin-top:2px;}
+.bdh-v{font-size:11px;color:rgba(255,255,255,.5);}
+.bdh-t{background:var(--yellow);color:var(--blue);font-size:9px;font-weight:700;
+  padding:3px 9px;border-radius:20px;display:inline-flex;align-items:center;gap:3px;margin-top:6px;}
+.sgrid{display:grid;grid-template-columns:1fr 1fr 1fr;}
+.scell{padding:12px 14px;border-right:1px solid var(--border);}
+.scell:last-child{border-right:none;}
+.slbl{font-size:10px;color:var(--sub);display:flex;align-items:center;gap:3px;margin-bottom:3px;}
+.sval{font-size:15px;font-weight:800;color:var(--text);}
+.ssub{font-size:10px;color:var(--sub);margin-top:1px;}
+.lrow{display:flex;align-items:center;gap:10px;padding:10px 16px;border-bottom:1px solid var(--border);}
+.lrow:last-child{border-bottom:none;}
+.ltag{font-size:12px;font-weight:700;color:var(--orange);width:36px;}
+.lbg{flex:1;height:8px;background:var(--input);border-radius:20px;overflow:hidden;}
+.lfill{height:100%;border-radius:20px;}
+.lalta{background:var(--orange);}
+.lmedia{background:var(--yellow);}
+.lbaixa{background:#4ade80;}
+.llbl{font-size:11px;color:var(--sub);width:40px;text-align:right;}
+.twobtns{display:flex;gap:8px;margin:0 14px 10px;}
+.btn-b{flex:1;background:var(--blue);border:none;border-radius:var(--rs);padding:13px;
+  color:#fff;font-size:13px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;}
+.btn-o{flex:1;background:rgba(255,108,24,.12);border:none;border-radius:var(--rs);padding:13px;
+  color:var(--orange);font-size:13px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;}
+/* PERFIL */
+.phero{background:var(--blue);padding:22px 18px 20px;}
+.pav{width:58px;height:58px;border-radius:50%;background:var(--orange);
+  display:flex;align-items:center;justify-content:center;margin-bottom:10px;}
+.pname{font-size:19px;font-weight:700;color:#fff;}
+.psub{font-size:12px;color:rgba(255,255,255,.5);margin-top:2px;}
+.pinput{width:100%;background:var(--input);border:1.5px solid var(--border);
+  border-radius:var(--rs);padding:13px 14px;font-size:14px;color:var(--text);
+  outline:none;transition:border-color .2s;}
+.pinput:focus{border-color:var(--orange);}
+.pchips{display:flex;gap:6px;flex-wrap:wrap;padding:0 14px 12px;}
+.pchip{background:var(--input);color:var(--sub);font-size:12px;font-weight:500;
+  padding:8px 13px;border-radius:20px;cursor:pointer;border:2px solid transparent;
+  display:flex;align-items:center;gap:5px;transition:all .15s;}
+.pchip.on{background:rgba(255,108,24,.1);color:var(--orange);border-color:var(--orange);}
+.pexpl{font-size:11px;color:var(--orange);padding:6px 18px 10px;
+  background:rgba(255,108,24,.07);margin:0 14px 10px;border-radius:var(--rs);
+  border-left:3px solid var(--orange);display:none;}
+.pexpl.vis{display:block;}
+.pitem{display:flex;align-items:center;gap:12px;padding:13px 16px;border-bottom:1px solid var(--border);cursor:pointer;}
+.pitem:last-child{border-bottom:none;}
+.pico{width:38px;height:38px;border-radius:11px;background:rgba(255,108,24,.1);
+  display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.pico-b{background:rgba(11,45,106,.1);}
+.pico-g{background:rgba(22,163,74,.1);}
+.pico-y{background:rgba(245,184,28,.18);}
+.plbl{flex:1;font-size:13px;font-weight:600;color:var(--text);}
+.plbl small{font-size:11px;font-weight:400;color:var(--sub);display:block;}
+.tog{width:44px;height:26px;background:var(--orange);border-radius:20px;
+  position:relative;cursor:pointer;flex-shrink:0;transition:background .2s;}
+.tog.off{background:var(--input);}
+.tog::after{content:'';position:absolute;width:22px;height:22px;border-radius:50%;
+  background:#fff;top:2px;right:2px;transition:.2s;box-shadow:0 1px 4px rgba(0,0,0,.2);}
+.tog.off::after{right:auto;left:2px;}
+.savebtn{margin:10px 14px 14px;background:var(--blue);border:none;border-radius:var(--rs);
+  padding:15px;color:#fff;font-size:14px;font-weight:700;width:calc(100% - 28px);cursor:pointer;}
+/* BNAV */
+.bnav{background:var(--white);border-top:1px solid var(--border);display:flex;
+  align-items:center;padding:8px 0 20px;flex-shrink:0;transition:background .3s;}
+.bn{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;
+  background:none;border:none;cursor:pointer;padding:4px 0;}
+.bnlbl{font-size:9px;color:var(--sub);}
+.bn.on .bnlbl{color:var(--orange);}
+.bn svg{color:var(--sub);}
+.bn.on svg{color:var(--orange);}
+.bnfab-w{flex:1;display:flex;justify-content:center;}
+.bnfab{width:54px;height:54px;background:var(--orange);border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  margin-top:-22px;border:4px solid var(--bg);cursor:pointer;
+  box-shadow:0 4px 16px rgba(255,108,24,.4);}
+.pb80{padding-bottom:80px;}
+</style>
+</head>
+<body>
+<div class="phone" id="phone">
+
+  <!-- STATUS BAR -->
+  <div class="sbar">
+    <span class="sbar-time" id="clk">9:41</span>
+    <div class="sbar-r">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="color:var(--text)"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><circle cx="12" cy="20" r="1" fill="currentColor"/></svg>
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="color:var(--text)"><rect x="2" y="7" width="18" height="10" rx="2"/><path d="M22 11v2" stroke-width="2.5"/><rect x="4" y="9" width="12" height="6" rx="1" fill="currentColor" stroke="none"/></svg>
+    </div>
+  </div>
+
+  <div class="pages">
+
+    <!-- ══ HOME ══ -->
+    <div class="page active" id="pg-home">
+      <div class="ahdr">
+        <div>
+          <span class="logo-vamo">Vamo </span><span class="logo-que">de quê?</span>
+          <div class="logo-sub">ARACAJU · SE</div>
+        </div>
+        <div style="display:flex;gap:8px">
+          <button class="ibtn notif" title="Alertas">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="color:var(--text)"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+          </button>
+          <button class="ibtn" id="dark-btn" onclick="toggleDark()" title="Modo escuro">
+            <svg id="dark-ic" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="color:var(--text)"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- HERO -->
+      <div class="hero">
+        <div class="hero-greet">Olá! Para onde vai hoje?</div>
+        <div class="hero-name">
+          <span style="color:#9DC4FF">Vamo </span><span style="color:var(--orange)">de quê?</span>
+        </div>
+        <div class="hero-sub">Conselheiro de deslocamento em Aracaju.</div>
+        <div class="ctx-row">
+          <div class="cpill">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#F5B81C" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
+            28°C
+          </div>
+          <div class="cpill">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3h18v4H3z"/><path d="M7 12h10M5 17h14"/></svg>
+            Trânsito moderado
+          </div>
+          <div class="cpill">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            Pico leve 18h
+          </div>
+        </div>
+      </div>
+
+      <!-- BUSCA -->
+      <div class="scard">
+        <div class="srow">
+          <div class="dot doto"></div>
+          <input class="sinput" id="orig" placeholder="De onde você sai?" value="Atalaia">
+          <button style="width:32px;height:32px;background:var(--input);border-radius:50%;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;" onclick="swapInputs()">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="color:var(--sub)"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+          </button>
+        </div>
+        <div class="srow">
+          <div class="dot dotd"></div>
+          <input class="sinput" id="dest" placeholder="Para onde vai?" value="Shopping Riomar">
+        </div>
+      </div>
+      <button class="goBtn" onclick="goPage('pg-resultado')">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        Vamo de quê? — ver opções
+      </button>
+
+      <!-- ROTAS SALVAS -->
+      <div class="sec">Rotas salvas</div>
+      <div class="saved-wrap">
+        <div class="saved-scroll">
+          <div class="schip" onclick="fillRoute('Casa','Shopping Riomar')">
+            <div class="schip-ico">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--orange)" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+            </div>
+            <div><div class="schip-name">Casa → Shopping</div><div class="schip-sub">18 min · R$ 4,50</div></div>
+          </div>
+          <div class="schip" onclick="fillRoute('Atalaia','Terminal Dia')">
+            <div class="schip-ico">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--orange)" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M7 3v14M17 3v14M2 12h20"/></svg>
+            </div>
+            <div><div class="schip-name">Atalaia → Terminal</div><div class="schip-sub">X17 · 22 min</div></div>
+          </div>
+          <div class="schip" onclick="fillRoute('Coroa do Meio','Rodoviária')">
+            <div class="schip-ico">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--orange)" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="10" r="3"/><path d="M12 21.7C17.3 17 20 13 20 10a8 8 0 1 0-16 0c0 3 2.7 7 8 11.7z"/></svg>
+            </div>
+            <div><div class="schip-name">Coroa → Rodoviária</div><div class="schip-sub">35 min · R$ 4,50</div></div>
+          </div>
+          <div class="schip" onclick="saveCurrentRoute()">
+            <div class="schip-ico">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--orange)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            </div>
+            <div><div class="schip-name">Nova rota</div><div class="schip-sub">Salvar destino</div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- MODAIS -->
+      <div class="sec">Melhor escolha agora</div>
+      <div class="mlist">
+        <div class="mitem best" onclick="goPage('pg-resultado')">
+          <div class="mico mico-b">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="var(--orange)" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M7 3v14M17 3v14M2 12h20"/><path d="M3 17l-1 4M22 17l-1 4"/></svg>
+          </div>
+          <div class="minfo">
+            <span class="bbadge">RECOMENDADO</span>
+            <div class="mname">Ônibus X17</div>
+            <div class="mmeta">Atalaia → Terminal Dia · Elétrico</div>
+          </div>
+          <div class="mright"><div class="mtime">18 min</div><div class="mprice">R$ 4,50</div></div>
+        </div>
+        <div class="mitem" onclick="goPage('pg-mapa')">
+          <div class="mico mico-c">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M5 17H3a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v9a2 2 0 0 1-2 2h-3"/><circle cx="7.5" cy="17.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/></svg>
+          </div>
+          <div class="minfo">
+            <div class="mname">App de corrida</div>
+            <div class="mmeta">Disponível · 4 min de espera</div>
+          </div>
+          <div class="mright"><div class="mtime">4 min</div><div class="mprice">~R$ 18,00</div></div>
+        </div>
+        <div class="mitem" onclick="goPage('pg-resultado')">
+          <div class="mico mico-k">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#9A6500" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="5.5" cy="17.5" r="3.5"/><circle cx="18.5" cy="17.5" r="3.5"/><path d="M15 6h-5l-3 6.5M8.5 17.5l3.5-9 2.5 5H18"/><circle cx="15" cy="4" r="1" fill="currentColor"/></svg>
+          </div>
+          <div class="minfo"><div class="mname">Bike</div><div class="mmeta">Cicloviário disponível</div></div>
+          <div class="mright"><div class="mtime">22 min</div><div class="mprice">Gratuito</div></div>
+        </div>
+        <div class="mitem" onclick="goPage('pg-resultado')">
+          <div class="mico mico-w">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#7C3AED" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="4" r="1" fill="currentColor"/><path d="m6 12 2-2 2 2 2-5 2 3"/><path d="M10 14v5l-3 3"/><path d="m14 14 1 5 3 3"/></svg>
+          </div>
+          <div class="minfo"><div class="mname">A pé</div><div class="mmeta">Rota segura disponível</div></div>
+          <div class="mright"><div class="mtime">38 min</div><div class="mprice">Gratuito</div></div>
+        </div>
+      </div>
+
+      <!-- IMPREVISTOS -->
+      <div class="sec">Imprevistos na rota</div>
+      <div class="card pb80">
+        <div class="iitem">
+          <div class="iico iico-f">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--orange)" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h20M4.5 16c1 0 1.5.5 2.5.5s1.5-.5 2.5-.5 1.5.5 2.5.5 1.5-.5 2.5-.5 1.5.5 2.5.5 1.5-.5 2.5-.5"/><path d="M4 8C4 5.5 6 4 8 4s3 1 4 1 2-1 4-1 4 1.5 4 4"/></svg>
+          </div>
+          <div style="flex:1">
+            <div class="ititle">Alagamento na Av. Beira Mar</div>
+            <div class="isub">Ponto próximo ao CODISE. Rota alternativa ativa.</div>
+            <span class="dpill dpill-o">
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+              Atraso de 15 min
+            </span>
+          </div>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--border)" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="align-self:center"><polyline points="9 18 15 12 9 6"/></svg>
+        </div>
+        <div class="iitem">
+          <div class="iico iico-r">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#9A6500" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 3v18"/></svg>
+          </div>
+          <div style="flex:1">
+            <div class="ititle">Obras na Av. Tancredo Neves</div>
+            <div class="isub">Interdição parcial sentido Centro. Tráfego lento.</div>
+            <span class="dpill dpill-y">
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+              Atraso de 7 min
+            </span>
+          </div>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--border)" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="align-self:center"><polyline points="9 18 15 12 9 6"/></svg>
+        </div>
+      </div>
+    </div><!-- /home -->
+
+    <!-- ══ MAPA ══ -->
+    <div class="page" id="pg-mapa">
+      <div class="mapwrap">
+        <div id="map"></div>
+        <div class="mctrl-tl">
+          <button class="mback" onclick="goBack()">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="color:var(--text)"><polyline points="15 18 9 12 15 6"/></svg>
+            Voltar
+          </button>
+        </div>
+        <div class="mctrl-tr">
+          <button class="mfab" id="btn-loc" title="Minha localização">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--orange)" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>
+          </button>
+          <button class="mfab" id="btn-zi">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--text)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          </button>
+          <button class="mfab" id="btn-zo">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--text)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          </button>
+        </div>
+        <div style="position:absolute;bottom:230px;right:14px;z-index:1000;">
+          <button class="mlayer" id="btn-layer">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+            Satélite
+          </button>
+        </div>
+        <div class="msheet">
+          <div class="mhandle"></div>
+          <div class="stitle">Linhas em tempo real</div>
+          <div class="brow">
+            <div class="btag">X17</div>
+            <div class="bdesc">Atalaia ↔ Terminal Dia<small>Via Coroa do Meio · 100% Elétrico</small></div>
+            <div class="beta">18 min<small>Próx: 32 min</small></div>
+          </div>
+          <div class="brow">
+            <div class="btag" style="background:var(--blue)">101</div>
+            <div class="bdesc">Centro ↔ Coroa do Meio<small>Via Atalaia Norte</small></div>
+            <div class="beta">26 min<small>Próx: 44 min</small></div>
+          </div>
+          <div class="brow">
+            <div class="btag" style="background:var(--yellow);color:var(--blue)">203</div>
+            <div class="bdesc">Aeroporto ↔ Rodoviária<small>Via Centro</small></div>
+            <div class="beta">11 min<small>Próx: 28 min</small></div>
+          </div>
+        </div>
+      </div>
+    </div><!-- /mapa -->
+
+    <!-- ══ RESULTADO ══ -->
+    <div class="page" id="pg-resultado">
+      <div class="ahdr">
+        <button class="ibtn" onclick="goBack()">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="color:var(--text)"><polyline points="15 18 9 12 15 6"/></svg>
+        </button>
+        <div><span class="logo-vamo" style="font-size:17px">Resultado </span><span class="logo-que" style="font-size:17px">da rota</span></div>
+        <button class="ibtn" onclick="goPage('pg-mapa')">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="color:var(--text)"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21 3 6"/><line x1="9" y1="3" x2="9" y2="18"/><line x1="15" y1="6" x2="15" y2="21"/></svg>
+        </button>
+      </div>
+      <div class="sec">Comparar modais</div>
+      <div class="cgrid">
+        <div class="ccard best">
+          <div class="clbl clbl-b">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M7 3v14M17 3v14M2 12h20"/></svg>ÔNIBUS
+          </div>
+          <div class="ctime">18 min</div><div class="cprice">R$ 4,50</div>
+          <div class="ceco eco-g"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M17 8C8 10 5.9 16.17 3.82 19.34A1 1 0 0 0 5 21C10 21 19 17 21 7c-1.4.49-2.8.92-4 1z"/></svg>0g CO₂</div>
+        </div>
+        <div class="ccard">
+          <div class="clbl clbl-c">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M5 17H3a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v9a2 2 0 0 1-2 2h-3"/><circle cx="7.5" cy="17.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/></svg>CORRIDA
+          </div>
+          <div class="ctime">4 min</div><div class="cprice">~R$ 18,00</div>
+          <div class="ceco eco-b"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M17 8C8 10 5.9 16.17 3.82 19.34A1 1 0 0 0 5 21C10 21 19 17 21 7c-1.4.49-2.8.92-4 1z"/></svg>1.2kg CO₂</div>
+        </div>
+        <div class="ccard">
+          <div class="clbl clbl-k">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="5.5" cy="17.5" r="3.5"/><circle cx="18.5" cy="17.5" r="3.5"/><path d="M15 6h-5l-3 6M8.5 17.5L12 8l2.5 5H18"/></svg>BIKE
+          </div>
+          <div class="ctime">22 min</div><div class="cprice">Gratuito</div>
+          <div class="ceco eco-g"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M17 8C8 10 5.9 16.17 3.82 19.34A1 1 0 0 0 5 21C10 21 19 17 21 7c-1.4.49-2.8.92-4 1z"/></svg>0g CO₂</div>
+        </div>
+        <div class="ccard">
+          <div class="clbl clbl-w">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="4" r="1" fill="currentColor"/><path d="m6 12 2-2 2 2 2-5 2 3"/><path d="M10 14v5l-3 3"/><path d="m14 14 1 5 3 3"/></svg>A PÉ
+          </div>
+          <div class="ctime">38 min</div><div class="cprice">Gratuito</div>
+          <div class="ceco eco-g"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M17 8C8 10 5.9 16.17 3.82 19.34A1 1 0 0 0 5 21C10 21 19 17 21 7c-1.4.49-2.8.92-4 1z"/></svg>0g CO₂</div>
+        </div>
+      </div>
+      <div class="sec">Linha X17 em detalhe</div>
+      <div class="card">
+        <div class="bdh">
+          <div style="display:flex;align-items:flex-start;justify-content:space-between">
+            <div>
+              <div class="bdh-n">X17</div>
+              <div class="bdh-r">ATALAIA ↔ TERMINAL DIA</div>
+              <div class="bdh-v">Via Coroa do Meio · Jardins</div>
+              <div class="bdh-t">
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="13 2 13 9 20 9"/><path d="M11 2H4a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-7"/></svg>
+                100% ELÉTRICO
+              </div>
+            </div>
+            <div style="width:12px;height:12px;border-radius:50%;background:#4ade80;margin-top:4px;flex-shrink:0;box-shadow:0 0 8px #4ade80"></div>
+          </div>
+        </div>
+        <div class="sgrid">
+          <div class="scell">
+            <div class="slbl"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="var(--orange)" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>Chegada</div>
+            <div class="sval">18 min</div><div class="ssub">Próx: 32 min</div>
+          </div>
+          <div class="scell">
+            <div class="slbl"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="var(--orange)" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>Lotação</div>
+            <div class="sval">Média</div><div class="ssub">~40% cheio</div>
+          </div>
+          <div class="scell">
+            <div class="slbl"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="var(--orange)" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>Tarifa</div>
+            <div class="sval">R$ 4,50</div><div class="ssub">Cartão</div>
+          </div>
+        </div>
+      </div>
+      <div class="twobtns">
+        <button class="btn-b" onclick="goPage('pg-mapa')">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21 3 6"/><line x1="9" y1="3" x2="9" y2="18"/><line x1="15" y1="6" x2="15" y2="21"/></svg>
+          Ver no mapa
+        </button>
+        <button class="btn-o">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="var(--orange)" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+          Comprar
+        </button>
+      </div>
+      <div class="sec">Lotação dos próximos ônibus</div>
+      <div class="card pb80">
+        <div class="lrow"><div class="ltag">X17</div><div class="lbg"><div class="lfill lmedia" style="width:45%"></div></div><div class="llbl">Média</div></div>
+        <div class="lrow"><div class="ltag">X17</div><div class="lbg"><div class="lfill lalta" style="width:78%"></div></div><div class="llbl">Alta</div></div>
+        <div class="lrow"><div class="ltag">101</div><div class="lbg"><div class="lfill lbaixa" style="width:22%"></div></div><div class="llbl">Baixa</div></div>
+        <div class="lrow"><div class="ltag">203</div><div class="lbg"><div class="lfill lmedia" style="width:55%"></div></div><div class="llbl">Média</div></div>
+      </div>
+    </div><!-- /resultado -->
+
+    <!-- ══ PERFIL ══ -->
+    <div class="page" id="pg-perfil">
+      <div class="phero">
+        <div class="pav">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        </div>
+        <div class="pname">Meu perfil</div>
+        <div class="psub">Personalize seu deslocamento</div>
+      </div>
+      <div style="padding:12px 14px 4px">
+        <input class="pinput" id="p-nome" placeholder="Seu nome">
+      </div>
+
+      <div class="sec">Prioridade de deslocamento</div>
+      <div class="pchips" id="pchips">
+        <div class="pchip on" data-k="economia" onclick="selPrio(this)">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+          Economia
+        </div>
+        <div class="pchip" data-k="tempo" onclick="selPrio(this)">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          Tempo
+        </div>
+        <div class="pchip" data-k="conforto" onclick="selPrio(this)">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+          Conforto
+        </div>
+        <div class="pchip" data-k="acessivel" onclick="selPrio(this)">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5" r="2"/><path d="M12 22V12M12 12l-4 4M12 12l4 4M8 8h8"/></svg>
+          Acessível
+        </div>
+      </div>
+      <div class="pexpl vis" id="pexpl">💰 Prioriza o menor custo — ônibus e bike em primeiro lugar.</div>
+
+      <div class="sec">Modais que você usa</div>
+      <div class="pchips">
+        <div class="pchip on" onclick="this.classList.toggle('on')">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M7 3v14M17 3v14M2 12h20"/></svg>Ônibus
+        </div>
+        <div class="pchip on" onclick="this.classList.toggle('on')">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M5 17H3a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v9a2 2 0 0 1-2 2h-3"/><circle cx="7.5" cy="17.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/></svg>Corrida
+        </div>
+        <div class="pchip" onclick="this.classList.toggle('on')">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="5.5" cy="17.5" r="3.5"/><circle cx="18.5" cy="17.5" r="3.5"/><path d="M15 6h-5l-3 6M8.5 17.5L12 8l2.5 5H18"/></svg>Bike
+        </div>
+        <div class="pchip" onclick="this.classList.toggle('on')">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="4" r="1" fill="currentColor"/><path d="m6 12 2-2 2 2 2-5 2 3"/><path d="M10 14v5l-3 3"/><path d="m14 14 1 5 3 3"/></svg>A pé
+        </div>
+      </div>
+
+      <div class="sec">Preferências</div>
+      <div class="card">
+        <div class="pitem">
+          <div class="pico">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="var(--orange)" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+          </div>
+          <div class="plbl">Alertas de rota<small>Notificar imprevistos</small></div>
+          <div class="tog" onclick="this.classList.toggle('off')"></div>
+        </div>
+        <div class="pitem">
+          <div class="pico pico-b">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>
+          </div>
+          <div class="plbl">Localização em tempo real<small>Para rastreio de ônibus</small></div>
+          <div class="tog" onclick="this.classList.toggle('off')"></div>
+        </div>
+        <div class="pitem">
+          <div class="pico pico-g">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#16A34A" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M17 8C8 10 5.9 16.17 3.82 19.34A1 1 0 0 0 5 21C10 21 19 17 21 7c-1.4.49-2.8.92-4 1z"/></svg>
+          </div>
+          <div class="plbl">Priorizar opções verdes<small>Menos emissão de CO₂</small></div>
+          <div class="tog off" onclick="this.classList.toggle('off')"></div>
+        </div>
+        <div class="pitem">
+          <div class="pico pico-y">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#9A6500" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+          </div>
+          <div class="plbl">Modo escuro<small>Tema noturno do app</small></div>
+          <div class="tog off" id="pref-dark" onclick="toggleDark();this.classList.toggle('off')"></div>
+        </div>
+      </div>
+      <button class="savebtn" onclick="saveProfile()">Salvar perfil</button>
+      <div style="height:80px"></div>
+    </div><!-- /perfil -->
+
+  </div><!-- /pages -->
+
+  <!-- BOTTOM NAV -->
+  <div class="bnav">
+    <button class="bn on" id="bn-home" onclick="goPage('pg-home')">
+      <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+      <span class="bnlbl">Início</span>
+    </button>
+    <button class="bn" id="bn-res" onclick="goPage('pg-resultado')">
+      <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+      <span class="bnlbl">Rota</span>
+    </button>
+    <div class="bnfab-w">
+      <div class="bnfab" onclick="goPage('pg-mapa')">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21 3 6"/><line x1="9" y1="3" x2="9" y2="18"/><line x1="15" y1="6" x2="15" y2="21"/></svg>
+      </div>
+    </div>
+    <button class="bn" id="bn-map" onclick="goPage('pg-mapa')">
+      <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="10" r="3"/><path d="M12 21.7C17.3 17 20 13 20 10a8 8 0 1 0-16 0c0 3 2.7 7 8 11.7z"/></svg>
+      <span class="bnlbl">Mapa</span>
+    </button>
+    <button class="bn" id="bn-prf" onclick="goPage('pg-perfil')">
+      <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+      <span class="bnlbl">Perfil</span>
+    </button>
+  </div>
+
+</div><!-- /phone -->
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+/* CLOCK */
+(function tick(){
+  var d=new Date(),h=('0'+d.getHours()).slice(-2),m=('0'+d.getMinutes()).slice(-2);
+  document.getElementById('clk').textContent=h+':'+m;
+  setTimeout(tick,15000);
+})();
+
+/* NAVIGATION */
+var _stack=['pg-home'];
+var _bnMap={'pg-home':'bn-home','pg-resultado':'bn-res','pg-mapa':'bn-map','pg-perfil':'bn-prf'};
+var _mapReady=false;
+
+function goPage(id){
+  var cur=_stack[_stack.length-1];
+  if(cur===id)return;
+  document.getElementById(cur).classList.remove('active');
+  document.getElementById(cur).classList.add('gone');
+  var nEl=document.getElementById(id);
+  nEl.classList.remove('gone');
+  nEl.classList.add('active');
+  _stack.push(id);
+  setBnav(id);
+  if(id==='pg-mapa'){
+    if(!_mapReady){setTimeout(initMap,120);_mapReady=true;}
+    else if(window._map){setTimeout(function(){window._map.invalidateSize();},150);}
+  }
+}
+
+function goBack(){
+  if(_stack.length<=1)return;
+  var cur=_stack.pop();
+  var prev=_stack[_stack.length-1];
+  var cEl=document.getElementById(cur);
+  var pEl=document.getElementById(prev);
+  cEl.classList.remove('active');
+  cEl.classList.add('gone');
+  setTimeout(function(){cEl.classList.remove('gone');},350);
+  pEl.classList.remove('gone');
+  pEl.classList.add('active');
+  setBnav(prev);
+}
+
+function setBnav(id){
+  document.querySelectorAll('.bn').forEach(function(b){b.classList.remove('on');});
+  var k=_bnMap[id];
+  if(k){var el=document.getElementById(k);if(el)el.classList.add('on');}
+}
+
+/* SWAP */
+function swapInputs(){
+  var o=document.getElementById('orig'),d=document.getElementById('dest');
+  var t=o.value;o.value=d.value;d.value=t;
+}
+
+/* ROTAS SALVAS */
+function fillRoute(orig,dest){
+  document.getElementById('orig').value=orig;
+  document.getElementById('dest').value=dest;
+  goPage('pg-resultado');
+}
+function saveCurrentRoute(){
+  var orig=document.getElementById('orig').value.trim();
+  var dest=document.getElementById('dest').value.trim();
+  if(orig&&dest){alert('✅ Rota salva:\n'+orig+' → '+dest);}
+  else{alert('⚠️ Preencha a origem e o destino antes de salvar.');}
+}
+
+/* PRIORIDADE */
+var _prioTexts={
+  economia:'💰 Prioriza o menor custo — ônibus e bike em primeiro lugar.',
+  tempo:'⚡ Prioriza a opção mais rápida, independente do preço.',
+  conforto:'🛋️ Prioriza conforto — menos trocas e menos tempo em pé.',
+  acessivel:'♿ Prioriza rotas acessíveis para mobilidade reduzida.'
+};
+function selPrio(el){
+  document.querySelectorAll('#pchips .pchip').forEach(function(c){c.classList.remove('on');});
+  el.classList.add('on');
+  var ex=document.getElementById('pexpl');
+  ex.textContent=_prioTexts[el.dataset.k]||'';
+  ex.classList.add('vis');
+}
+
+/* DARK MODE */
+var _dark=false;
+function toggleDark(){
+  _dark=!_dark;
+  document.getElementById('phone').classList.toggle('dark',_dark);
+  var ic=document.getElementById('dark-ic');
+  if(_dark){
+    ic.innerHTML='<circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/>';
+  } else {
+    ic.innerHTML='<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>';
+  }
+  // sync toggle in perfil
+  var pd=document.getElementById('pref-dark');
+  if(pd){if(_dark)pd.classList.remove('off');else pd.classList.add('off');}
+}
+
+/* SAVE PROFILE */
+function saveProfile(){
+  var n=document.getElementById('p-nome').value.trim()||'Usuário';
+  alert('✅ Perfil salvo com sucesso, '+n+'!');
+}
+
+/* MAP */
+function initMap(){
+  var ARA=[-10.9472,-37.0731];
+  var ATA=[-10.9826,-37.0508];
+  var TER=[-10.9160,-37.0573];
+  var USR=[-10.9500,-37.0638];
+  var AL1=[-10.9450,-37.0520];
+  var AL2=[-10.9350,-37.0620];
+  var STOPS=[ATA,[-10.9770,-37.0510],[-10.9700,-37.0535],[-10.9620,-37.0548],AL1,[-10.9380,-37.0585],TER];
+
+  var map=L.map('map',{center:ARA,zoom:13,zoomControl:false,attributionControl:true});
+  window._map=map;
+
+  var street=L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{
+    attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',maxZoom:19
+  }).addTo(map);
+  var sat=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{
+    attribution:'© Esri',maxZoom:19
+  });
+  var isStreet=true;
+
+  // Rota
+  L.polyline(STOPS,{color:'#FF6C18',weight:4,opacity:.85,dashArray:'10,7'}).addTo(map);
+
+  // Paradas
+  STOPS.forEach(function(s,i){
+    if(i===0||i===STOPS.length-1)return;
+    L.circleMarker(s,{radius:5,color:'#FF6C18',fillColor:'#fff',fillOpacity:1,weight:2}).addTo(map);
+  });
+
+  function mk(html,w,h){return L.divIcon({className:'',html:html,iconSize:[w,h],iconAnchor:[w/2,h/2]});}
+  function pill(txt,bg,color){return '<div style="background:'+bg+';color:'+color+';font-size:11px;font-weight:800;padding:4px 10px;border-radius:9px;border:2px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.3);white-space:nowrap;">'+txt+'</div>';}
+
+  L.marker(ATA,{icon:mk(pill('ATALAIA','#FF6C18','#fff'),85,28)}).addTo(map).bindPopup('<b>Terminal Atalaia</b><br>Partida linha X17');
+  L.marker(TER,{icon:mk(pill('TERMINAL DIA','#0B2D6A','#fff'),115,28)}).addTo(map).bindPopup('<b>Terminal DIA</b><br>Destino final');
+  L.marker(USR,{icon:mk('<div style="width:20px;height:20px;background:#0B2D6A;border-radius:50%;border:3px solid #fff;box-shadow:0 2px 10px rgba(0,0,0,.4);"></div>',20,20)}).addTo(map).bindPopup('<b>Você está aqui</b>');
+
+  L.marker(AL1,{icon:mk('<div style="width:26px;height:26px;background:#FF6C18;border-radius:50%;border:2px solid #fff;display:flex;align-items:center;justify-content:center;font-size:14px;box-shadow:0 2px 8px rgba(0,0,0,.3);">⚠️</div>',26,26)}).addTo(map).bindPopup('<b>Alagamento</b><br>Av. Beira Mar<br><span style="color:#FF6C18">+15 min</span>');
+  L.marker(AL2,{icon:mk('<div style="width:26px;height:26px;background:#F5B81C;border-radius:50%;border:2px solid #fff;display:flex;align-items:center;justify-content:center;font-size:14px;box-shadow:0 2px 8px rgba(0,0,0,.3);">⚠️</div>',26,26)}).addTo(map).bindPopup('<b>Obras</b><br>Av. Tancredo Neves<br><span style="color:#9A6500">+7 min</span>');
+
+  // Bus animado
+  var bi=0,bd=1;
+  var busM=L.marker(STOPS[0],{icon:mk(pill('🚌 X17','#FF6C18','#fff'),85,28)}).addTo(map);
+  busM.bindPopup('<b>Ônibus X17</b><br>Em operação · 100% Elétrico<br>Chegada: 18 min');
+  setInterval(function(){
+    bi+=bd;
+    if(bi>=STOPS.length-1||bi<=0)bd*=-1;
+    bi=Math.max(0,Math.min(STOPS.length-1,bi));
+    busM.setLatLng(STOPS[bi]);
+  },2000);
+
+  // Corrida animada
+  var cb=[-10.9520,-37.0680];
+  var carM=L.marker(cb,{icon:mk(pill('🚗 Corrida','#0B2D6A','#fff'),110,28)}).addTo(map);
+  carM.bindPopup('<b>App de corrida</b><br>Chegada: 4 min · ~R$ 18,00');
+  setInterval(function(){
+    carM.setLatLng([cb[0]+(Math.random()-.5)*.004,cb[1]+(Math.random()-.5)*.004]);
+  },2500);
+
+  // Controles
+  document.getElementById('btn-zi').onclick=function(){map.zoomIn();};
+  document.getElementById('btn-zo').onclick=function(){map.zoomOut();};
+  document.getElementById('btn-loc').onclick=function(){
+    if(navigator.geolocation){
+      navigator.geolocation.getCurrentPosition(
+        function(p){map.setView([p.coords.latitude,p.coords.longitude],15);},
+        function(){map.setView(ARA,14);}
+      );
+    } else {map.setView(ARA,14);}
+  };
+  document.getElementById('btn-layer').onclick=function(){
+    if(isStreet){map.removeLayer(street);sat.addTo(map);this.textContent='Normal';}
+    else{map.removeLayer(sat);street.addTo(map);this.textContent='Satélite';}
+    isStreet=!isStreet;
+  };
+
+  map.fitBounds(L.polyline(STOPS).getBounds(),{padding:[60,60]});
+  setTimeout(function(){map.invalidateSize();},300);
+}
+</script>
+</body>
+</html>
